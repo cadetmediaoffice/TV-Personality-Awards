@@ -259,6 +259,14 @@ select option{background:#1a1a2e;color:#fff;}
 </div>
 
 <!-- ═══════════ REGISTRATION FORM ═══════════ -->
+<!-- Shown instead of the form while the organiser has registration switched off (admin page > Registration) -->
+<div class="card" id="regClosedCard" style="display:none;text-align:center;">
+  <div style="font-size:40px;line-height:1;margin-bottom:8px;">🔒</div>
+  <h2>Registration is closed</h2>
+  <p id="regClosedMsg">Registration for the Cadet TV Personality Awards 2026 is now closed. Thank you for your interest.</p>
+  <p style="margin-top:10px;">Already registered? Use <b>"Find your voting code"</b> above to see your code.</p>
+</div>
+
 <div class="card" id="regCard">
   <h2>🎬 Cadet TV Personality Awards 2026</h2>
   <p>Discover • Develop • Showcase • Celebrate<br>
@@ -473,6 +481,40 @@ var APP_SECRET = 'ctva2026-secure-x7k9m';
 // Cadet Media Ghana's WhatsApp number in international format, no + or spaces
 // e.g. Ghana number 024 000 0000 becomes 233240000000
 var CMG_WHATSAPP_NUMBER = 'PASTE_WHATSAPP_NUMBER_HERE';
+
+// ══════════════════════════════════════
+//  REGISTRATION OPEN / CLOSED — the organiser switches this in the admin page.
+//  While closed the form is hidden and the server also refuses new entries.
+// ══════════════════════════════════════
+function applyRegistrationStatus(open, message) {
+  var closed = (open === false);
+  var closedCard = document.getElementById('regClosedCard');
+  var reg = document.getElementById('regCard');
+  var rev = document.getElementById('reviewCard');
+  if (closed) {
+    if (message) document.getElementById('regClosedMsg').textContent = message;
+    closedCard.style.display = 'flex';
+    if (reg) reg.style.display = 'none';
+    if (rev) rev.style.display = 'none';
+  } else {
+    closedCard.style.display = 'none';
+    var done = document.getElementById('doneCard');
+    var doneShowing = done && done.style.display && done.style.display !== 'none';
+    var reviewShowing = rev && rev.style.display === 'flex';
+    if (reg && !doneShowing && !reviewShowing && reg.style.display === 'none') reg.style.display = 'flex';
+  }
+}
+function checkRegistrationStatus() {
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('PASTE_YOUR') === 0) return;
+  fetch(APPS_SCRIPT_URL, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'getRegistrationStatus' })
+  }).then(function (r) { return r.json(); })
+    .then(function (d) { if (d && d.status === 'ok') applyRegistrationStatus(d.open !== false, d.message); })
+    .catch(function () { /* if the check fails the form stays as it is; the server still enforces the switch */ });
+}
+checkRegistrationStatus();
+setInterval(function () { if (!document.hidden) checkRegistrationStatus(); }, 60000);
 
 // ══════════════════════════════════════
 //  BANNER SLIDESHOW — cross-fades between the promo images every 3s.
